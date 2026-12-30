@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Corretor de CNPJ</title>
+
+<style>    
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1d4ed8);
+    color: white;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 900px;
+    width: 100%;
+    margin: 30px auto;
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 10px;
+    font-size: 28px;
+}
+
+.descricao {
+    color: #dbeafe;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+.card {
+    background: rgba(255,255,255,0.10);
+    backdrop-filter: blur(10px);
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 0 25px rgba(0,0,0,.25);
+    margin-bottom: 25px;
+}
+
+label {
+    color: white;
+}
+
+textarea {
+    width: 100%;
+    min-height: 150px;
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    resize: vertical;
+    font-family: monospace;
+    font-size: 15px;
+    outline: none;
+    margin-top: 10px;
+}
+
+textarea:focus {
+    border: 2px solid #60a5fa;
+}
+
+button {
+    display: block;
+    width: 100%;
+    margin-top: 15px;
+    padding: 14px;
+    border: none;
+    border-radius: 9px;
+    background: #22c55e;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: .3s;
+}
+
+button:hover {
+    background: #16a34a;
+    transform: translateY(-2px);
+}
+
+.link-cpf {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 13px;
+    border: 1px solid #60a5fa;
+    border-radius: 9px;
+    background: rgba(59,130,246,.15);
+    color: #bfdbfe;
+    text-decoration: none;
+    text-align: center;
+    font-weight: bold;
+    font-size: 15px;
+    transition: .3s;
+}
+
+.link-cpf:hover {
+    background: #2563eb;
+    color: white;
+    transform: translateY(-2px);
+}
+
+.resultado {
+    margin-top: 25px;
+}
+
+.cnpj-card {
+    background: rgba(255,255,255,.96);
+    color: #1e293b;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 18px rgba(0,0,0,.18);
+    overflow-x: auto;
+}
+
+.cnpj-card h2 {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+.cnpj-card h3 {
+    color: #1d4ed8;
+    margin-top: 22px;
+}
+
+.status {
+    padding: 13px;
+    border-radius: 8px;
+    margin: 12px 0 18px;
+    font-weight: bold;
+    line-height: 1.5;
+}
+
+.valido {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.invalido {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.aviso {
+    background: #fef3c7;
+    color: #854d0e;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    font-size: 14px;
+    background: white;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 10px 8px;
+    text-align: center;
+}
+
+th {
+    background: #e2e8f0;
+    color: #1e293b;
+}
+
+.melhor {
+    background: #e4f7e8;
+    font-weight: bold;
+}
+
+.monospace {
+    font-family: monospace;
+    letter-spacing: 1px;
+}
+
+.sem-resultados {
+    color: #64748b;
+    padding: 12px 0;
+}
+
+.creditos 
+{
+    position: fixed;
+    bottom: 12px;
+    right: 18px;
+    font-size: 12px;
+    color: #999;
+    opacity: 0.8;
+    z-index: 1000;
+}
+
+.creditos:hover 
+{
+    opacity: 1;
+    color: #1769aa;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 12px;
+    }
+
+    .container {
+        margin: 15px auto;
+    }
+
+    .card, .cnpj-card {
+        padding: 15px;
+    }
+
+    h1 {
+        font-size: 23px;
+    }
+
+    table {
+        font-size: 12px;
+    }
+
+    th, td {
+        padding: 7px 5px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Corretor / Analisador de CNPJ</h1>
+
+    <div class="descricao">
+        Analisa CNPJs, calcula os dígitos verificadores e procura possíveis
+        erros de um único caractere, inclusive considerando zeros à esquerda.
+    </div>
+
+    <div class="card">
+
+        <label for="entrada">
+            <strong>Digite ou cole os CNPJs</strong>
+        </label>
+
+        <p>
+            Pode colocar um CNPJ por linha, com ou sem máscara.
+        </p>
+
+        <textarea
+            id="entrada"
+            placeholder="Exemplo:
+43.306.747/0001-79
+44061613000120
+3306747000179"></textarea>
+
+        <button onclick="analisarTodos()">
+            Analisar CNPJs
+        </button>
+
+	<a href="Corretor.html" class="link-cpf">
+	← Voltar ao Validador de CPF
+	</a>
+
+    </div>
+
+    <div id="resultado" class="resultado"></div>
+
+</div>
+
+<script>
+
+function somenteNumeros(valor) {
+    return valor.replace(/\D/g, '');
+}
+
+function formatarCNPJ(cnpj) {
+    cnpj = cnpj.padStart(14, '0');
+
+    return cnpj.replace(
+        /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
+        '$1.$2.$3/$4-$5'
+    );
+}
+
+function calcularDV1(base) {
+
+    const pesos = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+    let soma = 0;
+
+    for (let i = 0; i < 12; i++) {
+        soma += Number(base[i]) * pesos[i];
+    }
+
+    const resto = soma % 11;
+
+    return resto < 2 ? 0 : 11 - resto;
+}
+
+function calcularDV2(base13) {
+
+    const pesos = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+    let soma = 0;
+
+    for (let i = 0; i < 13; i++) {
+        soma += Number(base13[i]) * pesos[i];
+    }
+
+    const resto = soma % 11;
+
+    return resto < 2 ? 0 : 11 - resto;
+}
+
+function calcularDVs(cnpj) {
+
+    const base = cnpj.substring(0, 12);
+
+    const dv1 = calcularDV1(base);
+
+    const dv2 = calcularDV2(base + dv1);
+
+    return {
+        dv1,
+        dv2
+    };
+}
+
+function validarCNPJ(cnpj) {
+
+    if (cnpj.length !== 14) {
+        return false;
+    }
+
+    if (/^(\d)\1{13}$/.test(cnpj)) {
+        return false;
+    }
+
+    const dvs = calcularDVs(cnpj);
+
+    return (
+        Number(cnpj[12]) === dvs.dv1 &&
+        Number(cnpj[13]) === dvs.dv2
+    );
+}
+
+function gerarBasesDe14Digitos(valor) {
+
+    const numero = somenteNumeros(valor);
+
+    const resultados = [];
+
+    if (numero.length === 14) {
+
+        resultados.push({
+            cnpj: numero,
+            zerosAdicionados: 0,
+            digitoInserido: null,
+            posicaoInsercao: null
+        });
+
+        return resultados;
+    }
+
+    if (numero.length === 13) {
+
+        for (let posicao = 0; posicao <= 13; posicao++) {
+
+            for (let digito = 0; digito <= 9; digito++) {
+
+                const candidato =
+                    numero.slice(0, posicao) +
+                    String(digito) +
+                    numero.slice(posicao);
+
+                if (validarCNPJ(candidato)) {
+
+                    resultados.push({
+                        cnpj: candidato,
+                        zerosAdicionados: 0,
+                        digitoInserido: String(digito),
+                        posicaoInsercao: posicao + 1
+                    });
+                }
+            }
+        }
+
+        return resultados;
+    }
+
+    if (numero.length < 14) {
+
+        const quantidadeZeros = 14 - numero.length;
+
+        const candidato = numero.padStart(14, '0');
+
+        resultados.push({
+            cnpj: candidato,
+            zerosAdicionados: quantidadeZeros,
+            digitoInserido: null,
+            posicaoInsercao: null
+        });
+    }
+
+    return resultados;
+}
+
+function encontrarCorrecoesUmCaractere(cnpjOriginal) {
+
+    const candidatos = [];
+
+    for (let posicao = 0; posicao < 14; posicao++) {
+
+        const original = cnpjOriginal[posicao];
+
+        for (let novoDigito = 0; novoDigito <= 9; novoDigito++) {
+
+            const novo = String(novoDigito);
+
+            if (novo === original) {
+                continue;
+            }
+
+            const caracteres = cnpjOriginal.split('');
+
+            caracteres[posicao] = novo;
+
+            const candidato = caracteres.join('');
+
+            if (validarCNPJ(candidato)) {
+
+                candidatos.push({
+                    posicao: posicao + 1,
+                    original,
+                    novo,
+                    cnpj: candidato,
+                    formatado: formatarCNPJ(candidato)
+                });
+            }
+        }
+    }
+
+    return candidatos;
+}
+
+function analisarCNPJ(cnpjInformado) {
+
+    const numero = somenteNumeros(cnpjInformado);
+
+    if (numero.length > 14) {
+
+        return {
+            erro: true,
+            mensagem: 'O valor possui mais de 14 dígitos.'
+        };
+    }
+
+    if (numero.length === 13) {
+
+        const candidatos = gerarBasesDe14Digitos(numero);
+
+        return {
+            erro: false,
+            modo: 'insercao',
+            quantidadeCandidatos: candidatos.length,
+            candidatos: candidatos.map(candidato => {
+
+                const dvs = calcularDVs(candidato.cnpj);
+
+                return {
+                    cnpj: candidato.cnpj,
+                    formatado: formatarCNPJ(candidato.cnpj),
+                    digitoInserido: candidato.digitoInserido,
+                    posicaoInsercao: candidato.posicaoInsercao,
+                    dv1: dvs.dv1,
+                    dv2: dvs.dv2
+                };
+            })
+        };
+    }
+
+    const bases = gerarBasesDe14Digitos(numero);
+
+    if (bases.length === 0) {
+
+        return {
+            erro: true,
+            mensagem: 'Não foi possível gerar um CNPJ para análise.'
+        };
+    }
+
+    const resultados = [];
+
+    for (const base of bases) {
+
+        const cnpj = base.cnpj;
+
+        const valido = validarCNPJ(cnpj);
+
+        const dvs = calcularDVs(cnpj);
+
+        const correcoes =
+            encontrarCorrecoesUmCaractere(cnpj);
+
+        resultados.push({
+            cnpj,
+            formatado: formatarCNPJ(cnpj),
+            valido,
+            zerosAdicionados: base.zerosAdicionados,
+            dvInformado1: cnpj[12],
+            dvInformado2: cnpj[13],
+            dvCalculado1: dvs.dv1,
+            dvCalculado2: dvs.dv2,
+            correcoes
+        });
+    }
+
+    return {
+        erro: false,
+        modo: 'normal',
+        resultados
+    };
+}
+
+function analisarTodos() {
+
+    const entrada = document.getElementById('entrada').value;
+
+    const linhas = entrada
+        .split(/\r?\n/)
+        .map(linha => linha.trim())
+        .filter(linha => linha !== '');
+
+    const container = document.getElementById('resultado');
+
+    container.innerHTML = '';
+
+    if (linhas.length === 0) {
+
+        container.innerHTML = `
+            <div class="card">
+                Informe pelo menos um CNPJ.
+            </div>
+        `;
+
+        return;
+    }
+
+    for (const linha of linhas) {
+
+        const analise = analisarCNPJ(linha);
+
+        renderizarResultado(
+            linha,
+            analise,
+            container
+        );
+    }
+}
+
+function renderizarResultado(
+    entradaOriginal,
+    analise,
+    container
+) {
+
+    const card = document.createElement('div');
+
+    card.className = 'cnpj-card';
+
+    let html = `
+        <h2>
+            Entrada:
+            <span class="monospace">
+                ${entradaOriginal}
+            </span>
+        </h2>
+    `;
+
+    if (analise.erro) {
+
+        html += `
+            <div class="status invalido">
+                ❌ ${analise.mensagem}
+            </div>
+        `;
+
+        card.innerHTML = html;
+
+        container.appendChild(card);
+
+        return;
+    }
+
+    if (analise.modo === 'insercao') {
+
+        html += `
+            <div class="status aviso">
+                ⚠️ A entrada possui
+                <strong>13 dígitos</strong>.
+                <br><br>
+                O sistema testou a inserção de cada dígito
+                de <strong>0 a 9</strong> em todas as posições
+                possíveis.
+            </div>
+        `;
+
+        if (analise.candidatos.length === 0) {
+
+            html += `
+                <div class="status invalido">
+                    ❌ Nenhum CNPJ matematicamente válido
+                    foi encontrado pela inserção de um único
+                    dígito.
+                </div>
+            `;
+
+        } else {
+
+            html += `
+                <div class="status valido">
+                    ✅ Foram encontradas
+                    <strong>
+                        ${analise.candidatos.length}
+                    </strong>
+                    possibilidade(s) matematicamente válida(s).
+                </div>
+
+                <h3>
+                    Possíveis CNPJs
+                </h3>
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Posição</th>
+                            <th>Dígito inserido</th>
+                            <th>CNPJ candidato</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+            `;
+
+            for (const candidato of analise.candidatos) {
+
+                html += `
+                    <tr class="melhor">
+
+                        <td>
+                            ${candidato.posicaoInsercao}
+                        </td>
+
+                        <td>
+                            <strong>
+                                ${candidato.digitoInserido}
+                            </strong>
+                        </td>
+
+                        <td class="monospace">
+                            ${candidato.formatado}
+                        </td>
+
+                    </tr>
+                `;
+            }
+
+            html += `
+                    </tbody>
+                </table>
+
+                <div class="status aviso">
+                    💡 A posição indica o local onde o dígito
+                    foi inserido na sequência original de
+                    13 dígitos.
+                    <br><br>
+                    Se houver mais de uma possibilidade,
+                    a validação matemática sozinha não permite
+                    determinar qual delas é o CNPJ correto.
+                </div>
+            `;
+        }
+
+        card.innerHTML = html;
+
+        container.appendChild(card);
+
+        return;
+    }
+
+    for (const resultado of analise.resultados) {
+
+        if (resultado.zerosAdicionados > 0) {
+
+            html += `
+                <div class="status aviso">
+
+                    ⚠️ Foram adicionados
+                    <strong>
+                        ${resultado.zerosAdicionados}
+                    </strong>
+                    zero(s) à esquerda.
+
+                    CNPJ analisado:
+                    <span class="monospace">
+                        ${resultado.formatado}
+                    </span>
+
+                </div>
+            `;
+        }
+
+        if (resultado.valido) {
+
+            html += `
+                <div class="status valido">
+
+                    ✅ CNPJ matematicamente válido:
+                    <span class="monospace">
+                        ${resultado.formatado}
+                    </span>
+
+                </div>
+            `;
+
+        } else {
+
+            html += `
+                <div class="status invalido">
+
+                    ❌ CNPJ matematicamente inválido.
+
+                    <br><br>
+
+                    DV1 informado:
+                    <strong>${resultado.dvInformado1}</strong>
+
+                    |
+
+                    DV1 calculado:
+                    <strong>${resultado.dvCalculado1}</strong>
+
+                    <br>
+
+                    DV2 informado:
+                    <strong>${resultado.dvInformado2}</strong>
+
+                    |
+
+                    DV2 calculado:
+                    <strong>${resultado.dvCalculado2}</strong>
+
+                </div>
+            `;
+        }
+
+        html += `
+            <h3>
+                Possíveis correções de 1 caractere
+            </h3>
+        `;
+
+        if (resultado.correcoes.length === 0) {
+
+            html += `
+                <div class="sem-resultados">
+                    Nenhuma correção de um único caractere
+                    encontrou um CNPJ matematicamente válido.
+                </div>
+            `;
+
+        } else {
+
+            html += `
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Posição</th>
+                            <th>Original</th>
+                            <th>Novo</th>
+                            <th>CNPJ candidato</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+            `;
+
+            for (const candidato of resultado.correcoes) {
+
+                html += `
+                    <tr class="melhor">
+
+                        <td>
+                            ${candidato.posicao}
+                        </td>
+
+                        <td>
+                            ${candidato.original}
+                        </td>
+
+                        <td>
+                            ${candidato.novo}
+                        </td>
+
+                        <td class="monospace">
+                            ${candidato.formatado}
+                        </td>
+
+                    </tr>
+                `;
+            }
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+        }
+    }
+
+    card.innerHTML = html;
+
+    container.appendChild(card);
+}
+
+</script>
+
+
+<div class="creditos" >
+    Criado por Murilo Ferreira Brito
+</div>
+
+</body>
+</html>

@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Validador Inteligente de CPF</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1d4ed8);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    background: rgba(255,255,255,0.10);
+    backdrop-filter: blur(10px);
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 0 25px rgba(0,0,0,0.35);
+    width: 430px;
+    max-width: 100%;
+    text-align: center;
+}
+
+h1 {
+    margin-top: 0;
+    margin-bottom: 8px;
+    font-size: 24px;
+}
+
+.descricao {
+    color: #dbeafe;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    border-radius: 9px;
+    border: none;
+    font-size: 18px;
+    text-align: center;
+    outline: none;
+    margin-bottom: 10px;
+}
+
+button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 9px;
+    background: #22c55e;
+    color: white;
+    font-weight: bold;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #16a34a;
+}
+
+.resultado {
+    margin-top: 20px;
+    text-align: left;
+}
+
+.sucesso {
+    color: #4ade80;
+    font-weight: bold;
+}
+
+.erro {
+    color: #f87171;
+    font-weight: bold;
+}
+
+.aviso {
+    color: #facc15;
+    font-weight: bold;
+}
+
+.info {
+    color: #93c5fd;
+}
+
+.card {
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 14px;
+    margin-top: 10px;
+}
+
+.cpf {
+    color: #60a5fa;
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.correto {
+    color: #4ade80;
+    font-weight: bold;
+}
+
+.incorreto {
+    color: #f87171;
+    font-weight: bold;
+}
+
+.posicao {
+    color: #facc15;
+    font-weight: bold;
+}
+
+.contador {
+    color: #cbd5e1;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.lista {
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.legenda {
+    margin-top: 18px;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+.creditos 
+{
+    position: fixed;
+    bottom: 12px;
+    right: 18px;
+    font-size: 12px;
+    color: #999;
+    opacity: 0.8;
+    z-index: 1000;
+}
+
+.creditos:hover 
+{
+    opacity: 1;
+    color: #1769aa;
+}
+
+.cnpj {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px;
+
+    background: rgba(59, 130, 246, 0.15);
+    border: 1px solid #60a5fa;
+    border-radius: 9px;
+
+    color: #93c5fd;
+    font-size: 15px;
+    font-weight: bold;
+    text-decoration: none;
+
+    transition: 0.3s;
+}
+
+.cnpj:hover {
+    background: #2563eb;
+    color: white;
+    border-color: #60a5fa;
+    transform: translateY(-2px);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Validador Inteligente de CPF</h1>
+
+    <div class="descricao">
+        O sistema identifica automaticamente se o CPF possui
+        10, 11 ou 12 dígitos e executa a correção correspondente.
+    </div>
+
+    <input
+        type="text"
+        id="cpf"
+        placeholder="Digite o CPF"
+        maxlength="14"
+        autocomplete="off"
+    >
+
+    <button onclick="processarCPF()">
+        Validar / Encontrar possibilidades
+    </button>
+
+	<a href="CNPJ 1.1.html" class=cnpj>
+	 ⇄ Acessar Validador de CNPJ →
+	</a>
+
+	
+
+    <div id="resultado" class="resultado"></div>
+
+    <div class="legenda">
+        10 dígitos → completa o número faltante<br>
+        11 dígitos → valida ou procura um dígito incorreto<br>
+        12 dígitos → remove o número excedente
+    </div>
+
+</div>
+
+
+
+
+<script>
+
+
+
+function somenteNumeros(valor) {
+
+    return valor.replace(/\D/g, '');
+
+}
+
+
+
+
+function calcularCPF(base9) {
+
+    let soma = 0;
+
+    // Primeiro dígito
+    for (let i = 0; i < 9; i++) {
+
+        soma += Number(base9[i]) * (10 - i);
+
+    }
+
+    let d1 = (soma * 10) % 11;
+
+    if (d1 === 10) {
+        d1 = 0;
+    }
+
+
+    // Segundo dígito
+    soma = 0;
+
+    const base10 = base9 + d1;
+
+    for (let i = 0; i < 10; i++) {
+
+        soma += Number(base10[i]) * (11 - i);
+
+    }
+
+    let d2 = (soma * 10) % 11;
+
+    if (d2 === 10) {
+        d2 = 0;
+    }
+
+
+    return base9 + d1 + d2;
+
+}
+
+
+
+
+function validarCPF(cpf) {
+
+    if (cpf.length !== 11) {
+        return false;
+    }
+
+
+    // Rejeita:
+    // 00000000000
+    // 11111111111
+    // 22222222222
+    // etc.
+
+    if (/^(\d)\1+$/.test(cpf)) {
+        return false;
+    }
+
+
+    const base9 = cpf.substring(0, 9);
+
+    const calculado = calcularCPF(base9);
+
+    return cpf === calculado;
+
+}
+
+
+
+
+function formatarCPF(cpf) {
+
+    return cpf.replace(
+        /(\d{3})(\d{3})(\d{3})(\d{2})/,
+        "$1.$2.$3-$4"
+    );
+
+}
+
+
+
+
+function corrigir10Digitos(base) {
+
+    const encontrados = new Set();
+
+
+    /*
+        Temos 10 números.
+
+        Precisamos inserir 1 número.
+
+        Existem:
+
+        11 posições possíveis
+        x
+        10 números possíveis
+
+        = 110 tentativas
+    */
+
+    for (let posicao = 0; posicao <= base.length; posicao++) {
+
+        for (let numero = 0; numero <= 9; numero++) {
+
+            const tentativa =
+                base.substring(0, posicao) +
+                numero +
+                base.substring(posicao);
+
+
+            if (validarCPF(tentativa)) {
+
+                encontrados.add(tentativa);
+
+            }
+
+        }
+
+    }
+
+
+    return [...encontrados];
+
+}
+
+
+
+
+function corrigir12Digitos(base) {
+
+    const encontrados = new Set();
+
+
+    /*
+        Temos 12 números.
+
+        Removemos cada posição individualmente.
+
+        12 possibilidades.
+    */
+
+    for (let posicao = 0; posicao < base.length; posicao++) {
+
+        const tentativa =
+            base.substring(0, posicao) +
+            base.substring(posicao + 1);
+
+
+        if (validarCPF(tentativa)) {
+
+            encontrados.add(tentativa);
+
+        }
+
+    }
+
+
+    return [...encontrados];
+
+}
+
+
+
+
+function corrigir11Digitos(base) {
+
+    const encontrados = [];
+
+
+    /*
+        Testamos TODAS as 11 posições.
+
+        Para cada posição:
+
+        - pegamos o número digitado
+        - testamos 0 até 9
+        - ignoramos o próprio número
+        - verificamos se o CPF fica válido
+    */
+
+    for (let posicao = 0; posicao < 11; posicao++) {
+
+        const numeroOriginal = base[posicao];
+
+
+        for (let numero = 0; numero <= 9; numero++) {
+
+            // Não testa o mesmo número
+            if (String(numero) === numeroOriginal) {
+                continue;
+            }
+
+
+            const tentativa =
+                base.substring(0, posicao) +
+                numero +
+                base.substring(posicao + 1);
+
+
+            if (validarCPF(tentativa)) {
+
+                encontrados.push({
+
+                    cpf: tentativa,
+
+                    posicao: posicao + 1,
+
+                    numeroOriginal: numeroOriginal,
+
+                    numeroCorreto: String(numero)
+
+                });
+
+            }
+
+        }
+
+    }
+
+    const unicos = [];
+
+    const usados = new Set();
+
+
+    for (const item of encontrados) {
+
+        const chave =
+            item.cpf + "-" + item.posicao;
+
+        if (!usados.has(chave)) {
+
+            usados.add(chave);
+
+            unicos.push(item);
+
+        }
+
+    }
+
+
+    return unicos;
+
+}
+
+
+
+
+
+function processarCPF() {
+
+    const campo =
+        document.getElementById("cpf");
+
+    const resultado =
+        document.getElementById("resultado");
+
+
+    const cpf =
+        somenteNumeros(campo.value);
+
+
+    resultado.innerHTML = "";
+
+
+
+
+    if (cpf.length < 10 || cpf.length > 12) {
+
+        resultado.innerHTML = `
+            <p class="erro">
+                Digite um CPF com 10, 11 ou 12 dígitos.
+            </p>
+        `;
+
+        return;
+
+    }
+
+
+    if (cpf.length === 10) {
+
+        const encontrados =
+            corrigir10Digitos(cpf);
+
+
+        if (encontrados.length === 0) {
+
+            resultado.innerHTML = `
+                <p class="erro">
+                    Nenhum CPF válido encontrado.
+                </p>
+            `;
+
+            return;
+
+        }
+
+
+        let html = `
+            <p class="sucesso">
+                CPF incompleto detectado.
+            </p>
+
+            <p class="contador">
+                ${encontrados.length}
+                possível(is) CPF(s) encontrado(s).
+            </p>
+
+            <div class="lista">
+        `;
+
+
+        encontrados.forEach(cpfEncontrado => {
+
+            html += `
+                <div class="card">
+
+                    <div class="cpf">
+                        ${formatarCPF(cpfEncontrado)}
+                    </div>
+
+                    <div class="correto">
+                        ✔ CPF válido
+                    </div>
+
+                </div>
+            `;
+
+        });
+
+
+        html += `</div>`;
+
+        resultado.innerHTML = html;
+
+        return;
+
+    }
+
+
+
+    if (cpf.length === 12) {
+
+        const encontrados =
+            corrigir12Digitos(cpf);
+
+
+        if (encontrados.length === 0) {
+
+            resultado.innerHTML = `
+                <p class="erro">
+                    Nenhum CPF válido encontrado
+                    removendo apenas um dígito.
+                </p>
+            `;
+
+            return;
+
+        }
+
+
+        let html = `
+            <p class="sucesso">
+                CPF com 12 dígitos detectado.
+            </p>
+
+            <p class="contador">
+                ${encontrados.length}
+                possível(is) CPF(s) encontrado(s).
+            </p>
+
+            <div class="lista">
+        `;
+
+
+        encontrados.forEach(cpfEncontrado => {
+
+            html += `
+                <div class="card">
+
+                    <div class="cpf">
+                        ${formatarCPF(cpfEncontrado)}
+                    </div>
+
+                    <div class="correto">
+                        ✔ CPF válido
+                    </div>
+
+                </div>
+            `;
+
+        });
+
+
+        html += `</div>`;
+
+        resultado.innerHTML = html;
+
+        return;
+
+    }
+
+
+
+
+
+    if (validarCPF(cpf)) {
+
+        resultado.innerHTML = `
+            <p class="sucesso">
+                ✔ Este CPF já é válido.
+            </p>
+
+            <div class="card">
+
+                <div class="cpf">
+                    ${formatarCPF(cpf)}
+                </div>
+
+            </div>
+        `;
+
+        return;
+
+    }
+
+
+    /*
+        Se chegou aqui:
+
+        Tem 11 dígitos
+        MAS o CPF é inválido.
+
+        Agora procuramos qual número pode estar errado.
+    */
+
+    const encontrados =
+        corrigir11Digitos(cpf);
+
+
+    if (encontrados.length === 0) {
+
+        resultado.innerHTML = `
+            <p class="erro">
+                CPF inválido.
+            </p>
+
+            <p class="contador">
+                Não foi encontrada uma correção
+                alterando apenas um único dígito.
+            </p>
+        `;
+
+        return;
+
+    }
+
+
+    let html = `
+        <p class="aviso">
+            ⚠ CPF inválido — possível erro encontrado.
+        </p>
+
+        <p class="contador">
+            ${encontrados.length}
+            possível(is) correção(ões).
+        </p>
+
+        <div class="lista">
+    `;
+
+
+    encontrados.forEach(item => {
+
+        html += `
+            <div class="card">
+
+                <div class="cpf">
+                    ${formatarCPF(item.cpf)}
+                </div>
+
+                <div>
+                    Posição:
+                    <span class="posicao">
+                        ${item.posicao}
+                    </span>
+                </div>
+
+                <div>
+                    Número digitado:
+                    <span class="incorreto">
+                        ${item.numeroOriginal}
+                    </span>
+                </div>
+
+                <div>
+                    Número correto:
+                    <span class="correto">
+                        ${item.numeroCorreto}
+                    </span>
+                </div>
+
+            </div>
+        `;
+
+    });
+
+
+    html += `</div>`;
+
+
+    resultado.innerHTML = html;
+
+}
+
+
+
+
+document.getElementById("cpf").addEventListener(
+    "keydown",
+    function(event) {
+
+        if (event.key === "Enter") {
+
+            processarCPF();
+
+        }
+
+    }
+);
+
+</script>
+
+<div class="creditos">
+    Criado por Murilo Ferreira Brito
+</div>
+
+
+
+
+</body>
+</html>
